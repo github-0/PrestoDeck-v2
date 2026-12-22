@@ -17,8 +17,8 @@ PLACEHOLDER = "□"  # □
 MAX_GLYPHS = 250        # beyond this the font starts over with only what's needed now, to fit the RAM disk
 CAP_HEIGHT = 0.714      # of Noto Sans, in ems
 
-# Always in the font: ASCII for the app's own messages, and the placeholder
-BASE = set(range(0x20, 0x7F)) | {ord(PLACEHOLDER)}
+# Always in the font: ASCII and the Finnish letters for the app's own messages, and the placeholder
+BASE = set(range(0x20, 0x7F)) | {ord(c) for c in "ÄÖäö" + PLACEHOLDER}
 
 
 class _Module:

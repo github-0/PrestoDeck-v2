@@ -1,12 +1,20 @@
 import sys
+import time
 
 import aiohttp
 import uasyncio as asyncio
 import ujson as json
 
+from connection import Connection
+
 # Seconds before a Spotify request is abandoned. MicroPython's aiohttp has no timeout of its own,
 # so without this a stalled connection would block the caller forever.
 REQUEST_TIMEOUT = 10
+# Seconds to wait after a "too many requests" reply (HTTP 429) that doesn't say how long to wait
+DEFAULT_LIMIT_WAIT = 30
+PLAYBACK_STATE_URL = 'https://api.spotify.com/v1/me/player'
+API_URL = 'https://api.spotify.com'  # every request but the token's goes here, over one kept-open connection
+API = Connection('api.spotify.com')
 
 class SpotifyWebApiClient:
     def __init__(self, session):
@@ -19,6 +27,15 @@ class SpotifyWebApiClient:
         if offset is not None: body['offset'] = offset
         if position_ms is not None: body['position_ms'] = position_ms
         await self.session.put('https://api.spotify.com/v1/me/player/play', json=body)
+
+    async def devices(self):
+        """Returns the user's Spotify players that are online, as Spotify's device objects."""
+        return (await self.session.get('https://api.spotify.com/v1/me/player/devices'))['devices']
+
+    async def transfer(self, device_id):
+        """Moves playback to a player and starts it, where the music last stopped."""
+        # Not session.put(), which adds the playback device
+        await self.session._execute('put', PLAYBACK_STATE_URL, json_body={'device_ids': [device_id], 'play': True})
 
     async def pause(self):
         await self.session.put('https://api.spotify.com/v1/me/player/pause')
@@ -38,10 +55,28 @@ class SpotifyWebApiClient:
         await self.session.post('https://api.spotify.com/v1/me/player/previous')
 
     async def current_playing(self):
-        return await self.session.get('https://api.spotify.com/v1/me/player')
+        return await self.session.get(PLAYBACK_STATE_URL)
+
+    def playback_state_limit_left(self):
+        """Seconds current_playing() is still on hold because Spotify's request limit was reached, or 0."""
+        return self.session.limit_left(PLAYBACK_STATE_URL)
 
     async def recently_played(self):
         return await self.session.get('https://api.spotify.com/v1/me/player/recently-played?limit=1')
+
+    async def top_items(self, kind, period, limit):
+        """Returns the user's top 'tracks' or 'artists'. Needs the scope user-top-read."""
+        return await self.session.get('https://api.spotify.com/v1/me/top/{}?time_range={}&limit={}'.format(
+            kind, period, limit))
+
+    async def is_saved(self, uri):
+        """Whether a track is in the user's liked songs. Needs the scope user-library-read."""
+        return (await self.session.get('https://api.spotify.com/v1/me/library/contains?uris=' + quote(uri)))[0]
+
+    async def save(self, uri):
+        """Adds a track to the user's liked songs. Needs the scope user-library-modify."""
+        # Not session.put(), which adds the playback device
+        await self.session._execute('put', 'https://api.spotify.com/v1/me/library?uris=' + quote(uri), json_body={})
 
 
 class Device:
@@ -77,6 +112,13 @@ class Session:
         self.auth_error = None
         # Spotify's error code for auth_error, e.g. 'invalid_grant' or 'invalid_client'
         self.auth_error_code = None
+        # When requests may be sent again after a 429, per endpoint URL. The key None covers all endpoints.
+        self._limited_until = {}
+        # Seconds the Presto's clock is behind UTC, from Spotify's replies: it isn't set when it starts
+        self._clock_offset = 0
+        self.clock_set = False  # whether a reply has told the time
+        # What the user lets the Presto do, as Spotify's scope names
+        self.scopes = []
         self._secrets_refresh_token = credentials.get('refresh_token') or None
         self.credentials['refresh_token'] = self._secrets_refresh_token
         # Client ID and Secret in secrets.py win; otherwise they come from the login page via TOKEN_FILE
@@ -106,6 +148,7 @@ class Session:
             return
         if saved.get('replaces') == self._secrets_refresh_token and saved.get('refresh_token'):
             self.credentials['refresh_token'] = saved['refresh_token']
+            self.scopes = saved.get('scopes', [])  # still known once the login has expired, to offer the same again
             print("Using refresh token saved in", TOKEN_FILE)
         if not self.client_in_secrets and 'client_id' in saved:
             self.credentials['client_id'] = saved['client_id']
@@ -114,7 +157,7 @@ class Session:
 
     def save_refresh_token(self, refresh_token):
         self.credentials['refresh_token'] = refresh_token
-        data = {'refresh_token': refresh_token, 'replaces': self._secrets_refresh_token}
+        data = {'refresh_token': refresh_token, 'replaces': self._secrets_refresh_token, 'scopes': self.scopes}
         if not self.client_in_secrets:
             data['client_id'] = self.credentials['client_id']
             data['client_secret'] = self.credentials['client_secret']
@@ -159,9 +202,29 @@ class Session:
     def _headers(self):
         return {'Authorization': 'Bearer {access_token}'.format(**self.credentials)}
 
+    def now(self):
+        """The Unix time according to Spotify. Only right once clock_set."""
+        return time.time() + self._clock_offset
+
+    def limit_left(self, url):
+        """Seconds Spotify still wants us to wait before sending more requests to this URL, or 0."""
+        endpoint = url.split('?')[0]
+        until = max(self._limited_until.get(None, 0), self._limited_until.get(endpoint, 0))
+        return max(0, until - time.time())
+
+    def _hold_requests(self, url, reason, wait):
+        """Holds requests for wait seconds after a 429."""
+        # A used-up quota only affects this endpoint, a rate limit affects all of them
+        endpoint = url.split('?')[0] if reason == 'QUOTA_EXCEEDED' else None
+        self._limited_until[endpoint] = time.time() + wait
+        print("Spotify request limit reached ({}), waiting {}s".format(endpoint or "all requests", wait))
+
     async def _execute(self, method, url, json_body=None, **kwargs):
         if self.auth_error:
             raise SpotifyWebApiError("No access token", reason=self.auth_error)
+        limit_left = self.limit_left(url)
+        if limit_left:
+            raise SpotifyWebApiError("Request limit reached", status=429, limit_left=limit_left)
         if self._needs_token:
             if not await self._refresh_access_token():
                 raise SpotifyWebApiError("No access token", reason=self.auth_error)
@@ -169,13 +232,13 @@ class Session:
         if json_body is not None:
             body = json.dumps(json_body)
             kwargs['data'] = body
-            content_headers = {'Content-Type': 'application/json', 'Content-Length': str(len(body))}
+            content_headers = {'Content-Type': 'application/json'}  # API.request() adds the Content-Length
         else:
             content_headers = {}
         for attempt in range(2):
             headers = self._headers()
             headers.update(content_headers)
-            status, body = await asyncio.wait_for(self._request(method, url, headers, kwargs), REQUEST_TIMEOUT)
+            status, body, limit_wait = await asyncio.wait_for(self._request(method, url, headers, kwargs), REQUEST_TIMEOUT)
             if status == 401 and attempt == 0:
                 print("Access token rejected (401), refreshing...")
                 if not await self._refresh_access_token():
@@ -189,22 +252,27 @@ class Session:
                 except Exception:
                     msg = str(status)
                     reason = None
-                raise SpotifyWebApiError(msg, status=status, reason=reason)
+                if status == 429:
+                    self._hold_requests(url, reason, limit_wait)
+                raise SpotifyWebApiError(msg, status=status, reason=reason, limit_left=limit_wait)
             return body
         return None
 
     async def _request(self, method, url, headers, kwargs):
-        """Sends one request. Returns (status, parsed JSON body or None)."""
-        async with aiohttp.ClientSession() as client:
-            async with getattr(client, method)(url, headers=headers, **kwargs) as response:
-                body = None
-                content_type = response.headers.get("content-type", "")
-                if response.status >= 400 or content_type.startswith("application/json"):
-                    try:
-                        body = await response.json()
-                    except Exception:
-                        pass
-                return response.status, body
+        """Sends one request. Returns (status, parsed JSON body or None, seconds to wait if the status is 429)."""
+        status, response_headers, data = await API.request(method.upper(), url[len(API_URL):], headers,
+                                                           kwargs.get('data'))
+        body = None
+        limit_wait = int(response_headers.get('retry-after', DEFAULT_LIMIT_WAIT))
+        if 'date' in response_headers:
+            self._clock_offset = _parse_http_date(response_headers['date']) - time.time()
+            self.clock_set = True
+        if status >= 400 or response_headers.get('content-type', '').startswith("application/json"):
+            try:
+                body = json.loads(data)
+            except Exception:
+                pass
+        return status, body, limit_wait
 
     def _add_device_id(self, url):
         if not self.device_id:
@@ -247,6 +315,7 @@ class Session:
                     continue
                 tokens = json.loads(text)
                 self.credentials['access_token'] = tokens['access_token']
+                self.scopes = tokens.get('scope', '').split()
                 rotated = 'refresh_token' in tokens
                 if rotated:
                     self.save_refresh_token(tokens['refresh_token'])
@@ -273,12 +342,21 @@ class Session:
         tokens = json.loads(text)
         if 'refresh_token' not in tokens:
             return "Spotify did not return a refresh token"
+        self.scopes = tokens.get('scope', '').split()
         self.save_refresh_token(tokens['refresh_token'])
         # The session is usable again: the next request fetches an access token with the new refresh token
         self.auth_error = None
         self.auth_error_code = None
         self._needs_token = True
         return None
+
+
+def _parse_http_date(text):
+    """Returns the Unix time of e.g. 'Sat, 19 Dec 2026 20:01:02 GMT'."""
+    _, day, month, year, clock = text.strip().split()[:5]
+    month = "JanFebMarAprMayJunJulAugSepOctNovDec".index(month) // 3 + 1
+    hour, minute, second = clock.split(":")
+    return time.mktime((int(year), month, int(day), int(hour), int(minute), int(second), 0, 0, 0))
 
 
 def _token_error(text):
@@ -291,10 +369,11 @@ def _token_error(text):
 
 
 class SpotifyWebApiError(Exception):
-    def __init__(self, message, status=None, reason=None):
+    def __init__(self, message, status=None, reason=None, limit_left=None):
         super().__init__(message)
         self.status = status
         self.reason = reason
+        self.limit_left = limit_left  # seconds to wait, if status is 429
 
 
 def quote(s):

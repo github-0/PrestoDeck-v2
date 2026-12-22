@@ -1,191 +1,159 @@
-
-Originally based on [fatihak/PrestoDeck](https://github.com/fatihak/PrestoDeck).
-
-**New features:**
-
-- Minimum LED brightness for dark album art
-- Large invisible buttons covering the whole screen
-- Track info shown briefly when the track changes
-- Added error handling and UI messages
-- Wi-Fi and Spotify setup is done with on-screen instructions and AP
-- Track names in European Latin, Greek, Cyrillic, Japanese, Chinese and Korean scripts
-
-Icons: [Icons8](https://icons8.com)\
-Fonts: [Noto Sans and Noto Sans CJK](https://notofonts.github.io/) (SIL Open Font License).
-
-<img src="screenshots/pd.png" width="280">
-
 # PrestoDeck
 
-PrestoDeck is a Spotify music controller for the [Pimoroni Presto](https://collabs.shop/xbvgb2). It displays album cover art and the currently playing track, with touch controls for playback.
+Spotify cover art and touch controls on a [Pimoroni Presto](https://collabs.shop/xbvgb2). Based on [fatihak/PrestoDeck](https://github.com/fatihak/PrestoDeck).
 
-**Contents**
-1. [First-time setup](#1-first-time-setup)
-2. [Usage](#2-usage)
-3. [Maintenance](#3-maintenance)
-4. [Technical details](#4-technical-details)
+<img src="screenshots/pd.png" width="400">
 
-## 1. First-time setup
+- Tap anywhere on the cover to control playback
+- LEDs follow the colours of the cover
+- Your top, rising and forgotten tracks and artists
+- Album art or a clock when nothing is playing
+- Wi-Fi and Spotify set up from your phone
+- European, Japanese, Chinese and Korean track names
+- In English and Finnish
 
-You need:
-- A [Pimoroni Presto](https://collabs.shop/xbvgb2) and a USB-C cable
-- A computer
-- A Spotify Premium account
-- A Wi-Fi network with internet access
+| | | |
+|---|---|---|
+| <img src="screenshots/presto-track-screen.png" width="240"> | <img src="screenshots/presto-your-music-screen.png" width="240"> | <img src="screenshots/presto-rising-screen.png" width="240"> |
+| <img src="screenshots/presto-idle-cover-screen.png" width="240"> | <img src="screenshots/presto-clock-screen.png" width="240"> | <img src="screenshots/presto-while-playing-screen.png" width="240"> |
 
-### Step 1: Install Thonny
-Download and install [Thonny](https://thonny.org/). You'll use it to copy files to the Presto.
+**Contents:** [Setup](#setup) · [Usage](#usage) · [Troubleshooting](#troubleshooting) · [Updating](#updating) · [Technical details](#technical-details) · [Credits](#credits)
 
-### Step 2: Copy PrestoDeck to the Presto
-1. Download PrestoDeck, either:
-   - clone it: `git clone https://github.com/github-0/PrestoDeck-v2.git`, or
-   - download the repository from GitHub.
-2. Connect the Presto to your computer with a USB-C cable.
-3. In Thonny, set the interpreter to **MicroPython (RP2040)**.
-4. In Thonny's Files panel, open the `src` folder, select everything in it, right-click and choose **Upload to /**.
-   - The `fonts` folder holds one file per script and is the largest part (1.7 MB). You can optionally leave out the scripts you don't need (except `latin.glyphs`). See [Text and fonts](#text-and-fonts).
+## Setup
 
-PrestoDeck is tested with Presto firmware v1.0.0.
+You need a Presto, a USB-C cable, a computer, Wi-Fi and Spotify Premium.
 
-### Step 3: Create a Spotify app
-1. Go to [Spotify for Developers](https://developer.spotify.com/dashboard/applications) and sign in.
-2. Click **Create an App** and give it any name.
-3. Set Redirect URI to `http://127.0.0.1:8080`
-4. Tick **Web API** box and save.
-5. Open the app's settings and note its **Client ID** and **Client Secret**. 
+### 1. Copy the files
+1. Install [Thonny](https://thonny.org/) on your computer.
+2. Download the source code (zip) of the [latest release](https://github.com/github-0/PrestoDeck-v2/releases/latest) and unzip it.
+3. Connect the Presto to the computer.
+4. In Thonny, set the interpreter to **MicroPython (RP2040)**.
+5. In Thonny's Files panel, open the `src` folder, select everything in it, right-click and choose **Upload to /**.
 
-### Step 4: Start PrestoDeck, set up Wi-Fi and Spotify
-1. Start PrestoDeck, either:
-   - open `main.py` in Thonny and click **Run**, or
-   - unplug the Presto from the computer and power it from any USB power supply. 
-2. Presto shows **Wi-Fi not set up**. Follow on-screen instructions to set up Wi-Fi credentials. 
-3. Presto restarts, connects to your Wi-Fi and shows **Connect to Spotify**. Follow on-screen instructions to set up Spotify credentials.
+### 2. Create a Spotify app
+1. Sign in to the [Spotify developer dashboard](https://developer.spotify.com/dashboard) and click **Create an App**. Any name will do.
+2. Set the Redirect URI to `http://127.0.0.1:8080`
+3. Tick **Web API** and save.
+4. Keep the app's settings open. You'll need the **Client ID** and **Client Secret** in the next step.
 
-| Wi-Fi setup | Spotify setup |
+### 3. Start the Presto
+Plug Presto into any USB charger. Follow the instructions on its screen to connect Wi-Fi and Spotify.
+
+| Wi-Fi | Spotify |
 |---|---|
-| <img src="screenshots/presto-wifi-setup-screen.png" width="220"> | <img src="screenshots/presto-connect-spotify-screen.png" width="220"> |
+| <img src="screenshots/presto-wifi-setup-screen.png" width="240"> | <img src="screenshots/presto-connect-spotify-screen.png" width="240"> |
 
-Done. Start playing something on Spotify on any device and it appears on the Presto.
+Then play something on Spotify, on any device.
 
-## 2. Usage
+## Usage
 
-### Touch controls
-The whole screen is a touch area; there are no visible buttons.
+The buttons are invisible unless tapped. They show for a few seconds after startup, so you can see where to tap:
 
-| Tap | Does |
+<img src="screenshots/presto-controls-screen.png" width="240">
+
+Everything else is in the menu, in the top right corner. 
+
+## Troubleshooting
+
+| Problem | What to do |
 |---|---|
-| Left half | Previous track |
-| Right half | Next track |
-| Bottom strip (lowest 20 %) | Play / pause |
-| Top right corner | Wi-Fi setup |
+| **Spotify login expired** | Scan the code on the screen and log in again. Spotify requires this every 180 days. |
+| **Spotify app rejected** | Check that your app exists in the [Spotify developer dashboard](https://developer.spotify.com/dashboard), and that the Client ID and Client Secret are right. |
+| **Spotify API-limit reached** | Wait. It continues by itself. |
+| New Wi-Fi name or password | Tap the screen when the Presto says it can't connect. |
+| No album art | The image service, wsrv.nl, may be down. Try again later. |
+| □ in a track name | The Presto has no font for that script, such as Arabic, Hebrew or Thai. |
 
-For 5 seconds after startup, each touch area is shown with its icon, so you can see where to tap.
+## Updating
 
-### Limitations
+Download the new version and upload the contents of `src` again. Your settings and logins are kept.
 
-Track and artist names are shown in the scripts of the installed [font modules](#text-and-fonts): European Latin (incl. Vietnamese), Greek, Cyrillic, Japanese, Chinese (about 7,200 common characters, simplified and traditional) and Korean (the 2,350 common syllables).
-- Emoji are left out. "Fancy" letters such as 𝓐𝓷𝓰𝓮𝓵 are shown as plain letters.
-- Greek, Cyrillic, Korean and Japanese kana are spelled in Latin letters if their module isn't installed. So are the rare Korean syllables the module doesn't have.
-- Anything else (e.g. Arabic, Hebrew, Thai, rare Chinese characters) is shown as □.
-- Chinese and Japanese share one font, which uses the Japanese forms of the characters they have in common.
+## Technical details
 
-## 3. Maintenance
+Tested with Presto firmware v1.0.0. If your firmware doesn't include `aiohttp`, install it with `mpremote mip install aiohttp`.
 
-PrestoDeck runs on its own, but a few things need attention now and then.
+The constants named below are in `src/applications/spotify/spotify.py`.
 
-### Renewing the Spotify login
-Spotify's refresh tokens expire after 180 days (as of 10/2026). When that happens the Presto shows **Spotify login expired** with a QR code and a web address. Follow instructions to renew.
-
-| Presto screen | Refresh page (hosted on Presto) |
-|---|---|
-| <img src="screenshots/presto-relogin-screen.png" width="250"> | <img src="screenshots/relogin-web-page.png" width="230"> |
-
-
-### Other things which can break it
-- **Wi-Fi name or password changed** — the Presto shows why it can't connect. Tap the screen to open Wi-Fi setup, as in [Step 4](#step-4-start-prestodeck-set-up-wi-fi-and-spotify).
-- **Spotify app disabled or deleted** — the Presto shows **Spotify app rejected**. Make sure the app still exists in the [Spotify developer dashboard](https://developer.spotify.com/dashboard) and that the Client ID and Secret match.
-- **Album art stops loading** — the free image service wsrv.nl may be down. See [Online dependencies](#online-dependencies).
-
-### Updating PrestoDeck
-Download the new version and upload the contents of `src` again as in [Step 2](#step-2-copy-prestodeck-to-the-presto). The Wi-Fi details and Spotify login saved on the Presto are kept.
-
-
-
-## 4. Technical details
-
-### Online dependencies
-
-The PrestoDeck connects to these services:
+### Online services
 
 | Service | Used for |
 |---|---|
-| `api.spotify.com` | Reading what's playing (every 10s, `SPOTIFY_POLL_INTERVAL`) and the playback buttons |
-| `accounts.spotify.com` | Getting a new access token at startup and about once an hour. Also used to get a refresh token. |
-| `wsrv.nl` (free third-party image proxy, also known as images.weserv.nl) | Album art: it downloads the cover from Spotify's image CDN and resizes it to 480×480. Also returns the 1×1 sample of the cover used for the minimum LED brightness. |
+| `api.spotify.com` | What's playing, playback controls, top lists and liked songs |
+| `accounts.spotify.com` | Login and access tokens |
+| `wsrv.nl` | Resizes cover art and artist pictures for the screen. It gets the image's address, but no account data. |
+| `ip-api.com`, `timeapi.io` | Time zone for the clock. Asked when the clock is first used and when you tap **Detect time zone**. |
+| `api.github.com` | Checks for a new version when you open **App info** |
 
-Every request gives up after 10s (Spotify) or 15s (album art, `IMAGE_TIMEOUT`), so a stalled connection can't freeze the screen. If Wi-Fi drops, the Presto tries to reconnect every 30s (`WIFI_RETRY_INTERVAL`).
+Spotify is asked what's playing every 10 seconds (`SPOTIFY_POLL_INTERVAL`). After 10 minutes without music or a tap (`SLOW_POLL_AFTER`) that drops to every 30 seconds, so the screen can take that long to wake up when music starts.
 
-wsrv.nl receives the Spotify image URL of every track you play, but no Spotify login or account data. The Presto never contacts Spotify's image CDN directly.
+### Spotify access
 
-**Setup only:**
-- [Spotify for Developers](https://developer.spotify.com/dashboard) to create the app and its Client ID/Secret. Spotify must keep the app enabled.
-- The `aiohttp` MicroPython package, if your firmware doesn't include it: `mpremote mip install aiohttp` (downloads it from micropython-lib).
+These are optional and chosen when you log in. To add one later, go to **Settings > Spotify access**.
 
-### How the LEDs work
-
-- **Ambient colours are computed on the Presto.** The firmware's `auto_ambient_leds` derives the LED colours from what's on screen. 
-- **The minimum brightness check, which guarantess that LEDS are never completely dark, uses wsrv.nl.** On each track change the Presto fetches a 1×1 PNG of the cover from wsrv.nl and computes its perceived brightness. Below `LED_DARK_THRESHOLD` it turns off the ambient mode and sets all LEDs to the cover's average colour, brightened to at least `LED_MIN_BRIGHTNESS` while keeping its hue (a black cover gets `LED_MIN_COLOR`).
-- If only the sample fetch fails, the check is skipped and the LEDs keep whatever the previous track set. If the cover itself fails, the LEDs switch to `LED_MIN_COLOR`.
-
-Settings in `src/applications/spotify/spotify.py`:
-
-| Setting | Default | Effect |
+| Access | Spotify scopes | Used for |
 |---|---|---|
-| `LED_BRIGHTNESS_ENABLED` | `True` | `False` disables the minimum brightness and removes the extra request. Ambient colours keep working. |
-| `LED_DARK_THRESHOLD` | `60` | Brightness (0–255) below which the LEDs show the cover's brightened average colour. Raise to trigger more often. |
-| `LED_MIN_BRIGHTNESS` | `34` | Minimum brightness (0–255) of that colour. Raise to brighten. |
-| `LED_MIN_COLOR` | `(50, 30, 10)` | RGB colour of all 7 LEDs for black covers and when the cover fails to load. |
+| Top tracks and artists | `user-top-read` | My music, Your rankings, idle screen covers |
+| Add to liked songs | `user-library-read`, `user-library-modify` | Add to liked songs |
+
+To take access away, remove the app on [Spotify's account page](https://www.spotify.com/account/apps/) and log in again.
+
+### Top lists
+
+Rankings come from Spotify's lists of your top 50 tracks and artists over about 4 weeks, 6 months and a year. If a track is on several lists, a random one of its rankings is shown.
+
+The lists are saved on the Presto to stay within Spotify's request limits. The 4-week lists are updated daily, the others weekly.
+
+### LEDs
+
+The firmware picks the LED colours from what's on screen (`auto_ambient_leds`). For dark covers, PrestoDeck uses the cover's average colour instead and brightens it so the LEDs stay visible.
+
+| Constant | Default | Effect |
+|---|---|---|
+| `LED_BRIGHTNESS_ENABLED` | `True` | `False` turns the minimum brightness off |
+| `LED_DARK_THRESHOLD` | `60` | Covers darker than this (0–255) get brightened LEDs |
+| `LED_MIN_BRIGHTNESS` | `34` | Minimum LED brightness (0–255) |
+| `LED_MIN_COLOR` | `(50, 30, 10)` | Colour for black covers, and when the cover fails to load |
 
 ### Wi-Fi setup
 
-Wi-Fi setup starts when PrestoDeck can't connect during startup, or through the top right corner of the player. The Presto then runs its own WPA2 network, `PrestoDeck setup`, with a new random password each time, and serves the setup page on it.
+The Presto starts its own WPA2 network with a new random password each time. It answers every DNS lookup and page request with the setup page, so phones open it as a Wi-Fi sign-in page.
 
-The setup network has no internet, so phones might keep sending browser traffic over mobile data, where the setup page can't be reached. To avoid that, the Presto acts as a sign-in (captive) portal: it answers every DNS lookup with its own address and every page request with the setup page. The phone's internet check then gets the setup page instead of its expected answer, so the phone opens the page in its sign-in window, which always uses the Wi-Fi. 
+### Fonts
 
-Wi-Fi credentials are saved in `wifi.json` on the Presto.
+Each script has its own file in `src/fonts/`. To save space, you can leave out any of them except `latin.glyphs`.
 
-### Text and fonts
-
-All text is drawn with the firmware's PicoVector vector fonts (Alright Fonts, `.af`), from the font modules in `src/fonts/`:
-
-| Module | Contents | Size |
+| File | Contents | Size |
 |---|---|---|
-| `latin.glyphs` (required) | European Latin, Vietnamese, punctuation, ★ ♪ □ | 41 KB |
+| `latin.glyphs` | European Latin, Vietnamese, punctuation | 41 KB |
 | `greek.glyphs` | Greek | 6 KB |
-| `cyrillic.glyphs` | Bulgarian, Ukrainian, Serbian, Russian... | 7 KB |
+| `cyrillic.glyphs` | Cyrillic | 7 KB |
 | `kana.glyphs` | Japanese hiragana and katakana | 27 KB |
-| `hangul.glyphs` | Korean | 268 KB |
-| `han.glyphs` | Chinese characters (also used in Japanese) and CJK punctuation | 1.3 MB |
+| `hangul.glyphs` | Korean, 2,350 common syllables | 268 KB |
+| `han.glyphs` | Chinese and Japanese, about 7,200 common characters | 1.3 MB |
 
-Japanese needs both `kana` and `han`. Every module except `latin` can be left out, and a module is used if its file is on the Presto.
+- Japanese needs both `kana` and `han`.
+- Without their file, Greek, Cyrillic, Korean and kana are spelled in Latin letters.
+- Chinese and Japanese share the Japanese character forms.
+- Emoji are left out.
 
-PicoVector can only load a whole font file, and fonts with thousands of characters are too big for it. So for each screen the Presto copies just the characters it shows from the modules into a small `.af` file (a few KB) on a RAM disk, and loads that. Nothing is written to the Presto's flash.
+The firmware's PicoVector can only load whole font files, and these are too big for it. For each screen, the Presto builds a small font in memory with just the characters it needs.
 
-The modules are built from Noto Sans Medium and Noto Sans CJK JP Medium with `adhoc/build_fonts.py` (needs `pip install fonttools`), which also lists which characters each module has. The fonts are under the SIL Open Font License, see `src/fonts/OFL.txt`.
+The files are built with `adhoc/build_fonts.py` (needs `pip install fonttools`).
 
-### Spotify tokens
+### Files saved on the Presto
 
-The app uses three kinds of Spotify tokens:
+| File | Contents |
+|---|---|
+| `wifi.json` | Wi-Fi name and password |
+| `spotify_token.json` | Spotify login |
+| `settings.json` | Settings |
+| `cache/` | Top lists. Emptied when you log in to Spotify again. |
 
-| Token | Lifetime | Where it lives | Purpose |
-|---|---|---|---|
-| Authorization code | ~10 minutes, single use | The address you copy during login. Not stored. | Exchanged once for a refresh token. |
-| Refresh token | 180 days (as of 10/2026) | `spotify_token.json` | Used to get access tokens. When it's rejected, the Presto shows the re-login screen. |
-| Access token | 1 hour | Presto memory only | Sent with every Spotify API request (`Authorization: Bearer ...`). Renewed automatically. |
+## Credits
 
-
-## Additional resources
-
-- [Pimoroni Presto GitHub](https://github.com/pimoroni/presto)
-- [Getting started with Pimoroni Presto](https://learn.pimoroni.com/article/getting-started-with-presto)
+- Original project: [fatihak/PrestoDeck](https://github.com/fatihak/PrestoDeck)
 - Spotify client adapted from [MicroPython Spotify Web API](https://github.com/tltx/micropython-spotify-web-api)
+- Icons: [Icons8](https://icons8.com)
+- Fonts: [Noto Sans and Noto Sans CJK](https://notofonts.github.io/), SIL Open Font License (`src/fonts/OFL.txt`)
+
+More about the Presto: [getting started](https://learn.pimoroni.com/article/getting-started-with-presto), [GitHub](https://github.com/pimoroni/presto)

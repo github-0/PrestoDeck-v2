@@ -18,24 +18,26 @@ import uasyncio as asyncio
 
 import http_page
 from http_page import escape, form_value
+from language import localize, tr
 
 WIFI_FILE = "wifi.json"
 AP_SSID = "PrestoDeck setup"
 HTTP_PORT = 80
 _PASSWORD_CHARS = "abcdefghjkmnpqrstuvwxyz23456789"  # no look-alikes such as l/1 or o/0
 
+# The texts in [[ ]] are translated by localize()
 _FORM = """{message}
 <form method="post" action="/save">
-Network<br><select name="ssid">{networks}<option value="">Other (type its name below)</option></select><br><br>
-Other network<br><input name="other" value="{other}" autocomplete="off"><br>
-<small>Only needed if your network isn't in the list above.</small><br><br>
-Password<br><input name="password" value="{password}" autocomplete="off"><br>
-<small>Leave empty for an open network.</small><br><br>
-<button type="submit">Save and restart</button>
+[[Network]]<br><select name="ssid">{networks}<option value="">[[Other (type its name below)]]</option></select><br><br>
+[[Other network]]<br><input name="other" value="{other}" autocomplete="off"><br>
+<small>[[Only needed if your network isn't in the list above.]]</small><br><br>
+[[Password]]<br><input name="password" value="{password}" autocomplete="off"><br>
+<small>[[Leave empty for an open network.]]</small><br><br>
+<button type="submit">[[Save and restart]]</button>
 </form>"""
 
-_SAVED = """<p class="ok">Saved. The Presto restarts now and connects to <b>{ssid}</b>.
-You can switch your phone back to your usual Wi-Fi.</p>"""
+_SAVED = """<p class="ok">[[Saved. The Presto restarts now and connects to <b>{ssid}</b>.
+You can switch your phone back to your usual WiFi.]]</p>"""
 
 
 def _secrets_credentials(secrets):
@@ -126,15 +128,15 @@ class WifiSetup:
         if method == 'POST' and path == '/save':
             ssid = form_value(body, 'other').strip() or form_value(body, 'ssid')
             return '200 OK', self._save(ssid, form_value(body, 'password'))
-        return '404 Not Found', _page('<p>Not found. <a href="/">Back</a></p>')
+        return '404 Not Found', _page(localize('<p>[[Not found.]] <a href="/">[[Back]]</a></p>'))
 
     def _form_page(self, ssid, password, error=None):
         if error:
             message = '<p class="err">{}</p>'.format(escape(error))
         else:
-            message = '<p>Choose the Wi-Fi network the Presto should use and enter its password.</p>'
+            message = localize('<p>[[Choose the WiFi network the Presto should use and enter its password.]]</p>')
         # ssid is selected in the list if it was found nearby, otherwise it goes in the Other field
-        return _page(_FORM.format(
+        return _page(localize(_FORM).format(
             message=message,
             other=escape('' if ssid in self.networks else ssid),
             password=escape(password),
@@ -144,18 +146,17 @@ class WifiSetup:
 
     def _save(self, ssid, password):
         if not 1 <= len(ssid.encode()) <= 32:
-            return self._form_page(ssid, password, "Choose a network from the list, or type its name "
-                                                   "(at most 32 characters).")
+            return self._form_page(ssid, password, tr("Choose a network from the list, or type its name "
+                                                      "(at most 32 characters)."))
         if password and not 8 <= len(password) <= 63:
-            return self._form_page(ssid, password, "Wi-Fi passwords are 8 to 63 characters long. "
-                                                   "Leave it empty for an open network.")
+            return self._form_page(ssid, password, tr("Leave the password empty for an open network."))
         with open(WIFI_FILE, 'w') as f:
             json.dump({'ssid': ssid, 'password': password,
                        'replaces': _secrets_credentials(self.secrets)}, f)
         print("Saved Wi-Fi to", WIFI_FILE)
         self.saved_ssid = ssid
-        return _page(_SAVED.format(ssid=escape(ssid)))
+        return _page(localize(_SAVED).format(ssid=escape(ssid)))
 
 
 def _page(body):
-    return http_page.page("Wi-Fi setup", body)
+    return http_page.page(tr("WiFi setup"), body)
