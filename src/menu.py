@@ -68,16 +68,21 @@ class Menu:
         self.dark = self.display.create_pen(16, 14, 12)
 
     def clear(self):
-        """Clears the screen to the menus' background and selects layer 1."""
-        self.display.set_layer(0)
+        """Clears the screen to the menus' background and selects layer 1.
+
+        Only layer 1 is filled, with a colour that's never transparent, so it hides layer 0 (half the clearing, and a
+        faster update). Something drawn on layer 0 needs a transparent hole in layer 1, see draw_qr_code()."""
+        self.display.set_layer(1)
         self.display.set_pen(self.background)
         self.display.clear()
-        self.app.clear(1)
 
     def rounded(self, pen, x, y, w, h, corners):
         """Draws a rectangle. corners: radius of the top left, top right, bottom right and bottom left one."""
         self.display.set_pen(pen)
-        self.text.vector.draw(Polygon().rectangle(x, y, w, h, corners))
+        if any(corners):
+            self.text.vector.draw(Polygon().rectangle(x, y, w, h, corners))
+        else:
+            self.display.rectangle(x, y, w, h)  # the same pixels, in a third of the time
 
     def write(self, pen, text, x, y, px):
         self.display.set_pen(pen)

@@ -16,7 +16,7 @@ import os
 import uasyncio as asyncio
 
 import http_page
-from applications.spotify.spotify_client import NO_LOGIN, unquote, urlencode
+from spotify.spotify_client import NO_LOGIN, unquote, urlencode
 from http_page import escape as _escape, form_value as _form_value
 from language import localize, tr
 

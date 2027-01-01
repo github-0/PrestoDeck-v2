@@ -70,9 +70,9 @@ Download the new version and upload the contents of `src` again. Your settings a
 
 ## Technical details
 
-Tested with Presto firmware v1.0.0. If your firmware doesn't include `aiohttp`, install it with `mpremote mip install aiohttp`.
+Tested with Presto firmware v1.0.0. Don't use firmware v2.0.0: it can freeze the Presto when the app saves a file, such as when you change a setting ([pimoroni/presto#121](https://github.com/pimoroni/presto/issues/121)). If your firmware doesn't include `aiohttp`, install it with `mpremote mip install aiohttp`.
 
-The constants named below are in `src/applications/spotify/spotify.py`.
+The constants named below are in `src/spotify/`: the polling ones in `polling.py`, the LED ones in `leds.py`.
 
 ### Online services
 

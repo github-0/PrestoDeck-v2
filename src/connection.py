@@ -1,7 +1,7 @@
 """HTTPS requests over a connection that stays open between them.
 
-Opening an HTTPS connection takes the Presto 3-7 s of encryption maths, during which nothing else runs, not even
-touch. aiohttp opens a new one for every request, so the Spotify API and the cover server each get one Connection
+Opening an HTTPS connection stalls the Presto for about 0.2-0.4 s of encryption maths (measured up to 1.5 s), plus
+up to ~0.8 s for the address lookup when it isn't cached. Nothing else runs meanwhile, not even touch. aiohttp opens a new one for every request, so the Spotify API and the cover server each get one Connection
 that is reused, and only opened again after the server has closed it."""
 import time
 

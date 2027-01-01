@@ -4,7 +4,7 @@ import gc
 import aiohttp
 import uasyncio as asyncio
 
-VERSION = "2026.12.20"  # the release date. The release on GitHub has the same text as its tag.
+VERSION = "2027.01.01"  # the release date. The release on GitHub has the same text as its tag.
 PROJECT = "github-0/PrestoDeck-v2"
 PROJECT_URL = "github.com/" + PROJECT
 LATEST_URL = "https://api.github.com/repos/" + PROJECT + "/releases/latest"

@@ -33,6 +33,7 @@ OTHERS = {
     "summer_time": True,          # add an hour in summer
     "player_id": "",              # the default player's Spotify device id, "" if none is chosen
     "player_name": "",            # ... and its name, which identifies it if its id changes
+    "player_only": False,         # show and control only the default player's music, not other players'
 }
 
 
